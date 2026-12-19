@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           releases=$(curl -fsSL "https://api.github.com/repos/$SOURCE/releases?per_page=50")
           for prefix in android-v windows-v ios-v; do
-            tag=$(echo "$releases" | jq -r --arg p "$prefix" '[.[] | select(.draft|not) | select(.tag_name|startswith($p))][0].tag_name // empty')
+            tag=$(echo "$releases" | jq -r --arg p "$prefix" '[.[] | select(.draft|not) | select(.tag_name|startswith($p))] | sort_by(.published_at) | last | .tag_name // empty')
             [ -z "$tag" ] && { echo "no $prefix release"; continue; }
             if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$tag already here"; continue; fi
             rel=$(echo "$releases" | jq --arg t "$tag" '.[] | select(.tag_name==$t)')
