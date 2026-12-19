@@ -1,0 +1,39 @@
+# One-off: copies the newest Android, Windows and iPhone builds from the code repository
+# (while it is still public) into this repository's releases. New builds are published here
+# by the code repository's own workflows.
+name: Copy current builds
+
+on:
+  push:
+    paths: [.github/workflows/copy-current.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: Xojiakbarr7/himoya-bot
+    steps:
+      - name: Copy the newest release of each app
+        run: |
+          set -euo pipefail
+          releases=$(curl -fsSL "https://api.github.com/repos/$SOURCE/releases?per_page=50")
+          for prefix in android-v windows-v ios-v; do
+            tag=$(echo "$releases" | jq -r --arg p "$prefix" '[.[] | select(.draft|not) | select(.tag_name|startswith($p))][0].tag_name // empty')
+            [ -z "$tag" ] && { echo "no $prefix release"; continue; }
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$tag already here"; continue; fi
+            rel=$(echo "$releases" | jq --arg t "$tag" '.[] | select(.tag_name==$t)')
+            mkdir -p "files/$tag"
+            for url in $(echo "$rel" | jq -r '.assets[].browser_download_url'); do
+              curl -fsSL -o "files/$tag/$(basename "$url")" "$url"
+            done
+            echo "$rel" | jq -r '.body // ""' > "files/$tag.md"
+            flags=""
+            [ "$(echo "$rel" | jq -r .prerelease)" = "true" ] && flags="--prerelease"
+            gh release create "$tag" files/"$tag"/* -R "$GITHUB_REPOSITORY" --target main \
+              --title "$(echo "$rel" | jq -r .name)" --notes-file "files/$tag.md" $flags
+          done
