@@ -12,4 +12,4 @@ Bu yerda faqat tayyor ilova fayllari turadi.
 
 Har bir Android relizida faylning SHA-256 yozilgan. Faylni faqat shu sahifadan yoki yuqoridagi havolalardan yuklab oling.
 
-Yangiliklar: [@qalqon_ai1](https://t.me/qalqon_ai1)
+Yangiliklar: [@qalqon_rasmiy](https://t.me/qalqon_rasmiy)
